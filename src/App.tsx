@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, ArrowDownRight, ArrowUpRight, Check, CheckCircle2, Circle, Clock3, Filter, Flame, Pencil, Plus, Search, Target, Trash2, X } from 'lucide-react';
+import { Activity, ArrowDownRight, ArrowUpRight, Check, CheckCircle2, Circle, Clock3, Filter, Flame, Pause, Pencil, Play, Plus, RotateCcw, Search, Target, Trash2, X } from 'lucide-react';
 
 type Goal = { id: number; title: string; category: string; time: string; priority: 'Alta' | 'Média' | 'Baixa'; done: boolean };
 const seed: Goal[] = [
@@ -29,10 +29,27 @@ export default function App() {
   const [category, setCategory] = useState('Pessoal');
   const [time, setTime] = useState('');
   const [liveTime, setLiveTime] = useState(() => new Date());
+  const [focusMinutes, setFocusMinutes] = useState(25);
+  const [breakMinutes, setBreakMinutes] = useState(5);
+  const [secondsLeft, setSecondsLeft] = useState(25 * 60);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [isBreak, setIsBreak] = useState(false);
   useEffect(() => {
     const timer = window.setInterval(() => setLiveTime(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+  useEffect(() => {
+    if (!timerRunning) return;
+    const timer = window.setInterval(() => setSecondsLeft(value => {
+      if (value <= 1) {
+        setTimerRunning(false);
+        setIsBreak(current => !current);
+        return (isBreak ? focusMinutes : breakMinutes) * 60;
+      }
+      return value - 1;
+    }), 1000);
+    return () => window.clearInterval(timer);
+  }, [timerRunning, isBreak, focusMinutes, breakMinutes]);
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(goals)); } catch { /* armazenamento indisponível */ }
   }, [goals]);
@@ -51,6 +68,8 @@ export default function App() {
   };
   const date = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   const level = progress >= 80 ? 'Ritmo excelente' : progress >= 40 ? 'No caminho certo' : 'Hora de começar';
+  const timerDisplay = `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')}`;
+  const resetTimer = (focus = focusMinutes, rest = breakMinutes) => { setTimerRunning(false); setIsBreak(false); setSecondsLeft(focus * 60); };
 
   return <main className="page"><aside className="sidebar"><a className="brand" href="#inicio"><span className="brand-mark"><Activity size={19}/></span><span>ritmo<span className="brand-dot">.</span></span></a><div className="nav-label">ESPAÇO DE TRABALHO</div><a className="nav-item active" href="#inicio"><Target size={17}/> Meu dia</a><div className="side-note"><div className="note-icon"><Flame size={18}/></div><strong>Um passo de cada vez.</strong><p>Consistência transforma planos em resultados.</p></div><div className="sidebar-foot"><span className="avatar">K</span><span><strong>Klayver</strong><small>Seu espaço pessoal</small></span></div></aside>
   <section className="content" id="inicio"><header className="topbar"><span className="breadcrumb">Visão geral <span>/</span> Meu dia</span><div className="header-center-clock" aria-label="Horário atual"><strong>{new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(liveTime)}</strong><span>HORÁRIO LOCAL</span></div><span className="today-pill"><span className="live-dot"/>{date}</span></header>
@@ -58,6 +77,7 @@ export default function App() {
   <div className="stats"><article className="stat-card progress-card"><div className="stat-top"><span>Progresso de hoje</span><span className="stat-icon green"><Target size={18}/></span></div><div className="progress-row"><strong>{progress}<small>%</small></strong><span className="trend"><ArrowUpRight size={14}/>{done} de {goals.length} concluídas</span></div><div className="progress-track"><span style={{ width: `${progress}%` }}/></div><div className="stat-foot"><span>{level}</span><span>{goals.length - done} metas restantes</span></div></article>
   <article className="stat-card"><div className="stat-top"><span>Metas planejadas</span><span className="stat-icon lavender"><Target size={18}/></span></div><div className="stat-number">{goals.length}<small> para hoje</small></div><div className="stat-foot"><span>Seu plano do dia</span><span className="quiet">Atualizado agora</span></div></article>
   <article className="stat-card"><div className="stat-top"><span>Metas concluídas</span><span className="stat-icon amber"><CheckCircle2 size={18}/></span></div><div className="stat-number">{done}<small> de {goals.length}</small></div><div className="stat-foot"><span className="completion"><ArrowUpRight size={14}/> Continue nesse ritmo</span><span className="quiet">Hoje</span></div></article></div>
+  <section className="focus-panel"><div className="focus-heading"><span className="stat-icon green"><Clock3 size={18}/></span><div><h2>Tempo de foco</h2><p>{isBreak ? 'Pausa em andamento — respire e recarregue.' : 'Uma sessão de cada vez, sem distrações.'}</p></div><span className={`timer-state ${timerRunning ? 'running' : ''}`}>{timerRunning ? 'EM ANDAMENTO' : 'PRONTO'}</span></div><div className="focus-controls"><strong className="timer-display" aria-live="polite">{timerDisplay}</strong><div className="timer-buttons"><button className="primary-btn" onClick={() => setTimerRunning(value => !value)}>{timerRunning ? <Pause size={16}/> : <Play size={16}/>} {timerRunning ? 'Pausar' : 'Iniciar foco'}</button><button className="timer-reset" aria-label="Reiniciar sessão" title="Reiniciar sessão" onClick={() => resetTimer()}><RotateCcw size={16}/></button></div><div className="timer-settings"><label>Foco<select value={focusMinutes} onChange={e => { const value = Number(e.target.value); setFocusMinutes(value); if (!isBreak) resetTimer(value, breakMinutes); }}><option value={25}>25 min</option><option value={50}>50 min</option></select></label><label>Pausa<select value={breakMinutes} onChange={e => { const value = Number(e.target.value); setBreakMinutes(value); if (isBreak) setSecondsLeft(value * 60); }}><option value={5}>5 min</option><option value={10}>10 min</option><option value={15}>15 min</option></select></label></div></div></section>
   <div className="work-grid"><section className="goals-panel"><div className="panel-heading"><div><h2>Suas metas</h2><p>Transforme o que planejou em feito.</p></div><span className="count-badge">{goals.length}</span></div><div className="toolbar"><div className="tabs">{filters.map(item => <button key={item} className={filter === item ? 'tab selected' : 'tab'} onClick={() => setFilter(item)}>{item}{item === 'Concluídas' && <span>{done}</span>}</button>)}</div><label className="search"><Search size={15}/><input aria-label="Buscar metas" placeholder="Buscar meta" value={query} onChange={e => setQuery(e.target.value)}/></label></div>
   <div className="goal-list">{visible.map(goal => <article className={`goal ${goal.done ? 'is-done' : ''}`} key={goal.id}><button className="check-btn" aria-label={goal.done ? 'Marcar como pendente' : 'Concluir meta'} onClick={() => toggle(goal.id)}>{goal.done ? <Check size={15}/> : <Circle size={19}/>}</button><div className="goal-main"><strong>{goal.title}</strong><div className="goal-meta"><span>{goal.category}</span><span className="meta-sep"/><span><Clock3 size={13}/>{goal.time}</span></div></div><span className={`priority ${goal.priority.toLowerCase()}`}>{goal.priority}</span><div className="goal-actions"><button type="button" aria-label={`Editar ${goal.title}`} title="Editar meta" onClick={() => openEditGoal(goal)}><Pencil size={14}/></button><button type="button" aria-label={`Excluir ${goal.title}`} title="Excluir meta" onClick={() => setGoals(items => items.filter(item => item.id !== goal.id))}><Trash2 size={14}/></button></div></article>)}{visible.length === 0 && <div className="empty"><Filter size={19}/><strong>Nenhuma meta por aqui</strong><span>Tente outro filtro ou adicione uma meta ao seu dia.</span></div>}</div><button className="add-inline" onClick={openNewGoal}><Plus size={16}/> Adicionar uma meta</button></section>
   <aside className="insight-panel"><div className="insight-top"><span className="insight-symbol"><Activity size={18}/></span><span className="insight-tag">SEU RITMO</span></div><h3>{level}</h3><p>{progress >= 80 ? 'Você está construindo um dia muito produtivo. Mantenha esse foco!' : progress >= 40 ? 'Você já avançou bem. Siga no seu ritmo e finalize a próxima meta.' : 'Comece pela tarefa mais importante. Pequenos avanços contam.'}</p><div className="insight-divider"/><div className="insight-metric"><div><span>Conclusão do dia</span><strong>{progress}%</strong></div><div className="mini-track"><span style={{ width: `${progress}%` }}/></div></div><div className="focus-tip"><span className="tip-icon"><Flame size={16}/></span><span><strong>{goals.some(g => !g.done && g.priority === 'Alta') ? 'Próxima prioridade' : 'Dica de foco'}</strong><small>{goals.find(g => !g.done && g.priority === 'Alta')?.title ?? 'Escolha uma meta e dedique toda sua atenção a ela.'}</small></span></div></aside></div>
