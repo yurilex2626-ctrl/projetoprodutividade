@@ -1,0 +1,10 @@
+# Contexto do projeto
+
+- **Stack e execução:** React + TypeScript com Vite; ícones via `lucide-react`. `npm run dev` inicia o ambiente local, `npm run build` gera a versão de produção e `npm run preview` serve a build.
+- **Pastas principais:** `src/` contém a aplicação e seus estilos; `docs/` reúne documentação do projeto; `public/` é o local convencional de arquivos estáticos (não há outros diretórios de código identificados no inventário).
+- **Página/rota:** aplicação de página única, sem roteador configurado. A tela “Meu dia” está em `src/App.tsx`; `#inicio` é a âncora para o início do painel.
+- **Componentes reutilizáveis:** não há componentes separados identificados. A interface, incluindo barra lateral, cabeçalho, cartões, metas, temporizador e formulário modal, está implementada diretamente em `src/App.tsx`. Ícones vêm de `lucide-react`.
+- **Estilos e tema:** `src/styles.css` contém estilos globais, layout responsivo, cores e aparência escura do painel. Não há configuração Tailwind nem sistema de tokens identificado; preservar os estilos CSS existentes.
+- **Dados e banco:** não há cliente Supabase, banco ou `docs/DB_SCHEMA.json` identificado. Metas e histórico de conclusões são persistidos no `localStorage` do navegador (`klayver-productivity-goals` e `klayver-productivity-completions`); as metas iniciais ficam no array `seed` de `src/App.tsx`.
+- **Convenções para futuras edições:** seguir a estrutura simples atual; manter a interface e os textos em português; tipos `Goal` e `CompletionRecord` ficam em `src/App.tsx`. Persistência local não sincroniza entre dispositivos. Não presumir rotas, componentes compartilhados ou integração de banco que não estejam configurados.
+- **Entrada HTML:** `index.html` define idioma `pt-BR`, título e elemento raiz; `src/main.tsx` monta React e importa `src/styles.css`.
